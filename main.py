@@ -10,7 +10,7 @@ import uuid
 from contextlib import asynccontextmanager
 from typing import List, Dict, Any, Optional
 from fastapi import FastAPI, HTTPException, Request, Response, Query, Header
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from config import settings, RoutePolicy
@@ -50,6 +50,18 @@ class ChatCompletionRequest(BaseModel):
     max_tokens: Optional[int] = None
     tools: Optional[List[Dict[str, Any]]] = None
     policy: Optional[RoutePolicy] = None
+
+
+@app.get("/", include_in_schema=False)
+async def root_redirect():
+    """Redirect root URL directly to the interactive dashboard."""
+    return RedirectResponse(url="/dashboard")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    """Avoid 404 noise when browsers request /favicon.ico."""
+    return Response(status_code=204)
 
 
 @app.get("/health")

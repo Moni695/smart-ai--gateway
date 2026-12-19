@@ -192,6 +192,12 @@ def test_logs_and_metrics_endpoints(client):
     assert "total_cost_usd" in metrics
 
 
+def test_root_redirects_to_dashboard(client):
+    resp = client.get("/", follow_redirects=False)
+    assert resp.status_code in (302, 307)
+    assert resp.headers.get("location") == "/dashboard"
+
+
 def test_dashboard_endpoint(client):
     resp = client.get("/dashboard")
     assert resp.status_code == 200

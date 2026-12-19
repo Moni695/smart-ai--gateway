@@ -476,6 +476,31 @@
             animation: spin 0.8s linear infinite;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Non-blocking Toast Banner */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--surface-elevated);
+            color: var(--text-main);
+            border: 1px solid var(--primary);
+            border-radius: 10px;
+            padding: 12px 18px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+            z-index: 100;
+            opacity: 0;
+            transform: translateY(12px);
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .toast.error { border-color: var(--danger); color: var(--danger); }
     </style>
 </head>
 <body>
@@ -500,10 +525,10 @@
 
     <!-- Navigation Tabs -->
     <nav class="tabs-bar">
-        <button class="tab-btn active" onclick="switchTab('overview')">📊 Overview & Metrics</button>
-        <button class="tab-btn" onclick="switchTab('playground')">🧪 Router Playground</button>
-        <button class="tab-btn" onclick="switchTab('evals')">🏆 Agent Evals & Benchmark</button>
-        <button class="tab-btn" onclick="switchTab('logs')">📜 Request Telemetry</button>
+        <button class="tab-btn active" onclick="switchTab(this, 'overview')">📊 Overview & Metrics</button>
+        <button class="tab-btn" onclick="switchTab(this, 'playground')">🧪 Router Playground</button>
+        <button class="tab-btn" onclick="switchTab(this, 'evals')">🏆 Agent Evals & Benchmark</button>
+        <button class="tab-btn" onclick="switchTab(this, 'logs')">📜 Request Telemetry</button>
     </nav>
 
     <main class="main-container">
@@ -722,17 +747,29 @@
 
     </main>
 
+    <div id="toast" class="toast"></div>
+
     <script>
         let currentPolicy = 'auto_router';
         let charts = {};
+        let toastTimer = null;
+
+        function showToast(msg, isError = false) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = isError ? 'toast show error' : 'toast show';
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { el.className = 'toast'; }, 3500);
+        }
 
         // Tab Switching
-        function switchTab(tabId) {
+        function switchTab(btnEl, tabId) {
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-            event.target.classList.add('active');
+            if (btnEl) btnEl.classList.add('active');
             document.getElementById('tab-' + tabId).classList.add('active');
             if (tabId === 'logs') loadLogs();
+            if (tabId === 'evals') loadLatestEvals();
         }
 
         // Playground Presets
@@ -948,10 +985,39 @@
         }
 
         async function clearData() {
-            if (!confirm("Clear all logs and response cache?")) return;
             await fetch('/v1/logs/clear', { method: 'POST' });
             fetchMetrics();
             loadLogs();
+            showToast("Cleared request logs and response cache.");
+        }
+
+        function renderEvalData(d) {
+            if (!d || !d.results) return;
+            document.getElementById('eval-cheap-pass').textContent = d.results.always_cheap.pass_rate_pct.toFixed(1) + '%';
+            document.getElementById('eval-cheap-cost').textContent = '$' + d.results.always_cheap.total_cost_usd.toFixed(6);
+            document.getElementById('eval-cheap-lat').textContent = d.results.always_cheap.avg_latency_ms.toFixed(1) + ' ms';
+
+            document.getElementById('eval-router-pass').textContent = d.results.auto_router.pass_rate_pct.toFixed(1) + '%';
+            document.getElementById('eval-router-cost').textContent = '$' + d.results.auto_router.total_cost_usd.toFixed(6);
+            document.getElementById('eval-router-lat').textContent = d.results.auto_router.avg_latency_ms.toFixed(1) + ' ms';
+            document.getElementById('eval-savings').textContent = d.cost_savings_pct.toFixed(1) + '% SAVINGS';
+
+            document.getElementById('eval-strong-pass').textContent = d.results.always_strong.pass_rate_pct.toFixed(1) + '%';
+            document.getElementById('eval-strong-cost').textContent = '$' + d.results.always_strong.total_cost_usd.toFixed(6);
+            document.getElementById('eval-strong-lat').textContent = d.results.always_strong.avg_latency_ms.toFixed(1) + ' ms';
+
+            document.getElementById('resume-bullet-text').textContent = `"${d.resume_bullet}"`;
+        }
+
+        async function loadLatestEvals() {
+            try {
+                const res = await fetch('/v1/evals/latest');
+                if (!res.ok) return;
+                const d = await res.json();
+                renderEvalData(d);
+            } catch (e) {
+                console.error("Failed to load latest evals", e);
+            }
         }
 
         async function runBenchmark() {
@@ -962,39 +1028,40 @@
 
             try {
                 const res = await fetch('/v1/evals/run', { method: 'POST' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const d = await res.json();
-
-                document.getElementById('eval-cheap-pass').textContent = d.results.always_cheap.pass_rate_pct.toFixed(1) + '%';
-                document.getElementById('eval-cheap-cost').textContent = '$' + d.results.always_cheap.total_cost_usd.toFixed(6);
-                document.getElementById('eval-cheap-lat').textContent = d.results.always_cheap.avg_latency_ms.toFixed(1) + ' ms';
-
-                document.getElementById('eval-router-pass').textContent = d.results.auto_router.pass_rate_pct.toFixed(1) + '%';
-                document.getElementById('eval-router-cost').textContent = '$' + d.results.auto_router.total_cost_usd.toFixed(6);
-                document.getElementById('eval-router-lat').textContent = d.results.auto_router.avg_latency_ms.toFixed(1) + ' ms';
-                document.getElementById('eval-savings').textContent = d.cost_savings_pct.toFixed(1) + '% SAVINGS';
-
-                document.getElementById('eval-strong-pass').textContent = d.results.always_strong.pass_rate_pct.toFixed(1) + '%';
-                document.getElementById('eval-strong-cost').textContent = '$' + d.results.always_strong.total_cost_usd.toFixed(6);
-                document.getElementById('eval-strong-lat').textContent = d.results.always_strong.avg_latency_ms.toFixed(1) + ' ms';
-
-                document.getElementById('resume-bullet-text').textContent = `"${d.resume_bullet}"`;
-                alert("Benchmark Exam Finished Successfully!");
+                renderEvalData(d);
+                showToast("Benchmark Exam finished successfully!");
             } catch (e) {
-                alert("Benchmark failed: " + e.message);
+                showToast("Benchmark failed: " + e.message, true);
             } finally {
                 txt.textContent = '🚀 Run Full 25-Task Exam';
                 btn.disabled = false;
             }
         }
 
-        function copyResumeBullet() {
+        async function copyResumeBullet() {
             const text = document.getElementById('resume-bullet-text').textContent.trim();
-            navigator.clipboard.writeText(text);
-            alert("Copied resume bullet point to clipboard!");
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                }
+                showToast("Copied resume bullet point to clipboard!");
+            } catch (e) {
+                showToast("Unable to copy automatically — please select and copy.", true);
+            }
         }
 
         // Initialize on load
         fetchMetrics();
+        loadLatestEvals();
         setInterval(fetchMetrics, 5000);
     </script>
 </body>
