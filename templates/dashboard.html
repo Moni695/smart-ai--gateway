@@ -37,6 +37,7 @@
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            overflow-x: hidden;
         }
 
         /* Top Bar */
@@ -501,6 +502,173 @@
             transform: translateY(0);
         }
         .toast.error { border-color: var(--danger); color: var(--danger); }
+
+        /* Mobile & Narrow-Screen Responsiveness */
+        .kpi-card,
+        .chart-card,
+        .play-box,
+        .matrix-card {
+            min-width: 0;
+        }
+
+        .tele-val {
+            overflow-wrap: anywhere;
+        }
+
+        .response-box {
+            overflow-x: auto;
+            overflow-wrap: anywhere;
+        }
+
+        .tabs-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .topbar {
+                padding: 14px 16px;
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            .brand {
+                min-width: 0;
+                flex: 1 1 240px;
+            }
+
+            .brand h1 {
+                font-size: 16px;
+            }
+
+            .top-actions {
+                width: 100%;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                gap: 8px;
+            }
+
+            .status-pill {
+                font-size: 11px;
+                padding: 5px 10px;
+            }
+
+            .tabs-bar {
+                padding: 0 12px;
+                gap: 4px;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+            }
+
+            .tab-btn {
+                padding: 12px 14px;
+                font-size: 13px;
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+
+            .main-container {
+                padding: 16px;
+            }
+
+            .kpi-grid {
+                grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+                gap: 12px;
+                margin-bottom: 18px;
+            }
+
+            .kpi-card {
+                padding: 16px;
+            }
+
+            .kpi-value {
+                font-size: 24px;
+            }
+
+            .chart-card,
+            .play-box,
+            .matrix-card,
+            .table-card {
+                padding: 16px;
+            }
+
+            .prompt-textarea {
+                font-size: 16px;
+                height: 120px;
+            }
+
+            .eval-hero {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 16px;
+                padding: 20px 16px;
+            }
+
+            .eval-hero h2 {
+                font-size: 18px;
+            }
+
+            .eval-hero .btn-primary {
+                width: 100%;
+            }
+
+            .resume-bullet-card {
+                padding: 16px;
+            }
+
+            .resume-bullet-card h3 {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .bullet-quote {
+                font-size: 14px;
+                padding: 12px;
+            }
+
+            .table-card {
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .table-card > div:first-child {
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            table {
+                min-width: 680px;
+            }
+
+            th, td {
+                padding: 10px 8px;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .policy-options {
+                flex-direction: column;
+            }
+
+            .telemetry-row {
+                grid-template-columns: 1fr;
+            }
+
+            .top-actions .btn-secondary {
+                width: 100%;
+                text-align: center;
+            }
+
+            .toast {
+                left: 16px;
+                right: 16px;
+                bottom: 16px;
+                text-align: center;
+            }
+        }
     </style>
 </head>
 <body>
